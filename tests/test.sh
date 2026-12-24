@@ -4,6 +4,7 @@ set -eu
 ROOT=$(mktemp -d "${TMPDIR:-/tmp}/pathhush-test.XXXXXX")
 trap 'chmod -R u+rwx "$ROOT" 2>/dev/null || true; rm -rf "$ROOT"' EXIT HUP INT TERM
 export PATHHUSH_ROOT="$ROOT/vault"
+unset PREFIX  # Termux behavior is tested separately below
 BIN="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/pathhush"
 
 "$BIN" init >/dev/null
@@ -51,6 +52,23 @@ if [ "$(id -u)" -eq 0 ]; then
   "$BIN" remove ARG_SECRET >/dev/null
   "$BIN" remove ENV_SECRET >/dev/null
   [ -z "$("$BIN" list)" ]
+fi
+
+# Termux: vault under $PREFIX, no root needed for setup, enumeration only from a terminal.
+unset PATHHUSH_ROOT
+export PREFIX="$ROOT/com.termux/files/usr"
+"$BIN" doctor >/dev/null
+TERMUX_VAULT="$PREFIX/var/lib/pathhush/u$(id -u)"
+TERMUX_PATH=$("$BIN" create TERMUX_SECRET termux-value 2>/dev/null)
+[ "$(dirname "$TERMUX_PATH")" = "$TERMUX_VAULT" ]
+[ "$(cat "$TERMUX_PATH")" = 'termux-value' ]
+if [ "$(id -u)" -ne 0 ]; then
+  [ ! -r "$TERMUX_VAULT" ]
+  if command -v setsid >/dev/null 2>&1; then
+    if setsid -w "$BIN" list >/dev/null 2>&1; then echo "FAIL: list should need a terminal" >&2; exit 1; fi
+    if setsid -w "$BIN" remove TERMUX_SECRET >/dev/null 2>&1; then echo "FAIL: remove should need a terminal" >&2; exit 1; fi
+    [ -f "$TERMUX_PATH" ]
+  fi
 fi
 
 echo "All Pathhush tests passed."

@@ -49,7 +49,11 @@ sudo pathhush remove NAME            # removes all files for NAME
 
 There is deliberately no `path`, `env`, or unprivileged `list`. If you lose a path, use `sudo pathhush list`.
 
-Linux: `/var/lib/pathhush`. macOS: `/usr/local/var/pathhush`.
+Linux: `/var/lib/pathhush`. macOS: `/usr/local/var/pathhush`. Termux: `$PREFIX/var/lib/pathhush`.
+
+### termux
+
+Works without root, using the same install command. Since there's no `sudo`, `pathhush list` and `pathhush remove NAME` ask for confirmation on your terminal instead, and refuse to run without one (e.g. from most agents). Your own user owns the vault, so this guards against accidents only: anything running in Termux could `chmod` it.
 
 ## security
 

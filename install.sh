@@ -2,8 +2,12 @@
 set -eu
 REPO="${PATHHUSH_REPO:-MatthewScholefield/pathhush}"
 REF="${PATHHUSH_REF:-main}"
-PREFIX="${PATHHUSH_PREFIX:-/usr/local}"
-DEST="$PREFIX/bin/pathhush"
+# Keep $PREFIX itself intact: on Termux, pathhush reads it to locate the vault.
+case "${PREFIX:-}" in
+  */com.termux/files/usr) default_prefix=$PREFIX ;;
+  *) default_prefix=/usr/local ;;
+esac
+DEST="${PATHHUSH_PREFIX:-$default_prefix}/bin/pathhush"
 URL="https://raw.githubusercontent.com/$REPO/$REF/pathhush"
 
 command -v curl >/dev/null 2>&1 || { printf 'Pathhush installer requires curl.\n' >&2; exit 1; }
